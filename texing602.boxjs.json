@@ -223,10 +223,6 @@
         {
           "name": "手动执行查询（执行后记得刷新）",
           "script": "https://raw.githubusercontent.com/texing602/Quantumult_X/main/check_in/chinaunicom/chinaunicom-a-10010.js"
-        },
-        {
-          "name": "联通流量报告(a)",
-          "script": "https://raw.githubusercontent.com/texing602/Quantumult_X/main/check_in/chinaunicom/chinaunicom-a-monthly.js"
         }
       ]
     }
