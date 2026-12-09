@@ -3,13 +3,13 @@
   "name": "texing602 应用订阅",
   "author": "@texing602",
   "icon": "https://github.com/ChinaTelecomOperators/ChinaUnicom/releases/download/Prerelease-Alpha/icon.png",
-  "repo": "https://github.com/texing602/boxjs-chinaunicom-a/tree/main",
+  "repo": "https://github.com/texing602/Quantumult_X/tree/main",
   "apps": [
     {
       "id": "a.10010v4",
       "name": "联通余量(a)",
       "descs_html": [
-        "点此直达【<a href=\"https://raw.githubusercontent.com/texing602/boxjs-chinaunicom-a/main/check_in/chinaunicom/chinaunicom-a-10010.js\">脚本地址</a>】",
+        "点此直达【<a href=\"https://raw.githubusercontent.com/texing602/Quantumult_X/main/check_in/chinaunicom/chinaunicom-a-10010.js\">脚本地址</a>】",
         "第二个号专用, 配置走 @a.10010v4.*, 和第一个号分开.",
         "因为数据会覆盖, 请务必先刷新, 再修改, 再保存.",
         "填手机号和服务密码保存后, 点下面手动执行查询, 或在 Quantumult X 定时任务里用脚本地址."
@@ -198,7 +198,7 @@
         }
       ],
       "author": "@texing602",
-      "repo": "https://github.com/texing602/boxjs-chinaunicom-a/tree/main/check_in/chinaunicom",
+      "repo": "https://github.com/texing602/Quantumult_X/tree/main/check_in/chinaunicom",
       "icons": [
         "https://github.com/ChinaTelecomOperators/ChinaUnicom/releases/download/Prerelease-Alpha/icon.png",
         "https://github.com/ChinaTelecomOperators/ChinaUnicom/releases/download/Prerelease-Alpha/icon.png"
@@ -206,7 +206,7 @@
       "scripts": [
         {
           "name": "手动执行查询（执行后记得刷新）",
-          "script": "https://raw.githubusercontent.com/texing602/boxjs-chinaunicom-a/main/check_in/chinaunicom/chinaunicom-a-10010.js"
+          "script": "https://raw.githubusercontent.com/texing602/Quantumult_X/main/check_in/chinaunicom/chinaunicom-a-10010.js"
         }
       ]
     }
