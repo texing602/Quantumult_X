@@ -247,14 +247,16 @@
         "@updateWatch.appStoreApps",
         "@updateWatch.githubRepos",
         "@updateWatch.includePrereleases",
-        "@updateWatch.state"
+        "@updateWatch.state",
+        "@updateWatch.baiduAppId",
+        "@updateWatch.baiduKey"
       ],
       "name": "更新监测",
       "repo": "https://github.com/texing602/Quantumult_X/tree/main/check_in/update_watch",
       "scripts": [
         {
           "name": "手动检查更新（改完配置保存后执行）",
-          "script": "https://raw.githubusercontent.com/texing602/Quantumult_X/main/check_in/update_watch/update-watch-bark-v14.js"
+          "script": "https://raw.githubusercontent.com/texing602/Quantumult_X/main/check_in/update_watch/update-watch-bark-v15.js"
         }
       ],
       "settings": [
@@ -327,6 +329,20 @@
           "rows": 3,
           "type": "textarea",
           "val": ""
+        },
+        {
+          "id": "@updateWatch.baiduAppId",
+          "name": "百度翻译 AppID",
+          "val": "",
+          "type": "text",
+          "desc": "在百度翻译开放平台申请, 有免费额度. 填了优先用百度翻译."
+        },
+        {
+          "id": "@updateWatch.baiduKey",
+          "name": "百度翻译密钥",
+          "val": "",
+          "type": "text",
+          "desc": "百度翻译开放平台的密钥, 只存在本机 BoxJS 里."
         }
       ]
     }
