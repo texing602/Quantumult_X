@@ -242,6 +242,7 @@
       "keys": [
         "@updateWatch.barkKey",
         "@updateWatch.barkServer",
+        "@updateWatch.iconUrl",
         "@updateWatch.appStoreApps",
         "@updateWatch.githubRepos",
         "@updateWatch.includePrereleases",
@@ -252,7 +253,7 @@
       "scripts": [
         {
           "name": "手动检查更新（改完配置保存后执行）",
-          "script": "https://raw.githubusercontent.com/texing602/Quantumult_X/main/check_in/update_watch/update-watch-bark-v8.js"
+          "script": "https://raw.githubusercontent.com/texing602/Quantumult_X/main/check_in/update_watch/update-watch-bark-v9.js"
         }
       ],
       "settings": [
@@ -271,6 +272,14 @@
           "persistentHint": true,
           "type": "text",
           "val": "https://api.day.app"
+        },
+        {
+          "id": "@updateWatch.iconUrl",
+          "name": "自定义图标链接（可选）",
+          "val": "",
+          "type": "text",
+          "persistentHint": true,
+          "desc": "留空时自动用应用图标或 GitHub 头像; 填了则作为没有自动图标时的默认图标, 需 https 图片链接."
         },
         {
           "autoGrow": true,
