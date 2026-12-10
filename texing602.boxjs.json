@@ -252,7 +252,7 @@
       "scripts": [
         {
           "name": "手动检查更新（改完配置保存后执行）",
-          "script": "https://raw.githubusercontent.com/texing602/Quantumult_X/main/check_in/update_watch/update-watch-bark-v5.js"
+          "script": "https://raw.githubusercontent.com/texing602/Quantumult_X/main/check_in/update_watch/update-watch-bark-v6.js"
         }
       ],
       "settings": [
