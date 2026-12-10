@@ -243,6 +243,7 @@
         "@updateWatch.barkKey",
         "@updateWatch.barkServer",
         "@updateWatch.iconUrl",
+        "@updateWatch.showIcon",
         "@updateWatch.appStoreApps",
         "@updateWatch.githubRepos",
         "@updateWatch.includePrereleases",
@@ -253,7 +254,7 @@
       "scripts": [
         {
           "name": "手动检查更新（改完配置保存后执行）",
-          "script": "https://raw.githubusercontent.com/texing602/Quantumult_X/main/check_in/update_watch/update-watch-bark-v13.js"
+          "script": "https://raw.githubusercontent.com/texing602/Quantumult_X/main/check_in/update_watch/update-watch-bark-v14.js"
         }
       ],
       "settings": [
@@ -280,6 +281,14 @@
           "type": "text",
           "persistentHint": true,
           "desc": "留空时自动用应用图标或 GitHub 头像; 填了则作为没有自动图标时的默认图标, 需 https 图片链接."
+        },
+        {
+          "id": "@updateWatch.showIcon",
+          "name": "显示通知图标",
+          "val": true,
+          "type": "boolean",
+          "persistentHint": true,
+          "desc": "iOS 会把自定义通知图标裁成圆形; 关掉后恢复 Bark 默认方形图标."
         },
         {
           "autoGrow": true,
