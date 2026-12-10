@@ -235,8 +235,8 @@
         "改完配置先保存, 再手动运行一次脚本; 首次运行只记录当前版本并推送开始提示."
       ],
       "icons": [
-        "https://github.com/texing602.png",
-        "https://github.com/texing602.png"
+        "https://developer.apple.com/assets/elements/icons/app-store-s/app-store-s-256x256_2x.png",
+        "https://developer.apple.com/assets/elements/icons/app-store-s/app-store-s-256x256_2x.png"
       ],
       "id": "updateWatch",
       "keys": [
@@ -256,7 +256,7 @@
       "scripts": [
         {
           "name": "手动检查更新（改完配置保存后执行）",
-          "script": "https://raw.githubusercontent.com/texing602/Quantumult_X/main/check_in/update_watch/update-watch-bark-v25.js"
+          "script": "https://raw.githubusercontent.com/texing602/Quantumult_X/main/check_in/update_watch/update-watch-bark-v26.js"
         }
       ],
       "settings": [
