@@ -225,6 +225,92 @@
           "script": "https://raw.githubusercontent.com/texing602/Quantumult_X/main/check_in/chinaunicom/chinaunicom-a-10010.js"
         }
       ]
+    },
+    {
+      "author": "@texing602",
+      "descs_html": [
+        "监测 App Store 正式版和 GitHub Releases, 发现更高版本后用 Bark 推送.",
+        "App Store 每行填: AppID|国家代码|名称, 也可直接粘贴 App Store 链接.",
+        "GitHub 每行填: owner/repo|tag前缀|名称, tag前缀和名称可留空, 也可直接粘贴仓库链接.",
+        "改完配置先保存, 再手动运行一次脚本; 首次运行只记录当前版本并推送开始提示."
+      ],
+      "icons": [
+        "https://github.com/texing602.png",
+        "https://github.com/texing602.png"
+      ],
+      "id": "updateWatch",
+      "keys": [
+        "@updateWatch.barkKey",
+        "@updateWatch.barkServer",
+        "@updateWatch.appStoreApps",
+        "@updateWatch.githubRepos",
+        "@updateWatch.includePrereleases",
+        "@updateWatch.state"
+      ],
+      "name": "更新监测",
+      "repo": "https://github.com/texing602/Quantumult_X/tree/main/check_in/update_watch",
+      "scripts": [
+        {
+          "name": "手动检查更新（改完配置保存后执行）",
+          "script": "https://raw.githubusercontent.com/texing602/Quantumult_X/main/check_in/update_watch/update-watch-bark-v3.js"
+        }
+      ],
+      "settings": [
+        {
+          "desc": "只填 Key, 不要填完整推送地址. 留空时会尝试复用联通脚本里已填的 Bark 地址.",
+          "id": "@updateWatch.barkKey",
+          "name": "Bark Key",
+          "persistentHint": true,
+          "type": "text",
+          "val": ""
+        },
+        {
+          "desc": "官方服务器不用改; 自建 Bark 才填自己的服务器地址.",
+          "id": "@updateWatch.barkServer",
+          "name": "Bark 服务器",
+          "persistentHint": true,
+          "type": "text",
+          "val": "https://api.day.app"
+        },
+        {
+          "autoGrow": true,
+          "desc": "每行一个: AppID|国家代码|名称. 例如 1443988620|us|Quantumult X. 也可直接粘贴 App Store 链接.",
+          "id": "@updateWatch.appStoreApps",
+          "name": "App Store 应用",
+          "persistentHint": true,
+          "rows": 4,
+          "type": "textarea",
+          "val": "1443988620|us|Quantumult X"
+        },
+        {
+          "autoGrow": true,
+          "desc": "每行一个: owner/repo|tag前缀|名称. tag前缀用于只看某类 Release, 不需要就留空, 例如 owner/repo||名称.",
+          "id": "@updateWatch.githubRepos",
+          "name": "GitHub 仓库",
+          "persistentHint": true,
+          "rows": 4,
+          "type": "textarea",
+          "val": "imxieyi/Kernarium|andarium-|Kernarium / Andarium"
+        },
+        {
+          "desc": "默认关闭, 只看正式 Release.",
+          "id": "@updateWatch.includePrereleases",
+          "name": "包含 GitHub 预发布版",
+          "persistentHint": true,
+          "type": "boolean",
+          "val": false
+        },
+        {
+          "autoGrow": true,
+          "desc": "脚本自动写入, 一般不要手动改. 清空后下次运行会重新记录当前版本.",
+          "id": "@updateWatch.state",
+          "name": "已记录版本 JSON",
+          "persistentHint": true,
+          "rows": 3,
+          "type": "textarea",
+          "val": ""
+        }
+      ]
     }
   ]
 }

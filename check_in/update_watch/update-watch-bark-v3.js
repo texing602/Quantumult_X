@@ -1,0 +1,408 @@
+// Quantumult X 定时脚本: App Store / GitHub 更新监测, 用 Bark 推送
+// 配置在 BoxJS 的「更新监测」里填写:
+// @updateWatch.barkKey / @updateWatch.appStoreApps / @updateWatch.githubRepos
+// App Store 每行: AppID|国家代码|名称, 也可直接粘贴 App Store 链接
+// GitHub 每行: owner/repo|tag前缀|名称, tag前缀和名称可留空, 也可直接粘贴仓库链接
+// task_local: 7 9 * * * update-watch-bark-v3.js, tag=更新监测Bark, enabled=true
+
+var DEFAULT_APPSTORE_TEXT = "1443988620|us|Quantumult X";
+var DEFAULT_GITHUB_TEXT = "imxieyi/Kernarium|andarium-|Kernarium / Andarium";
+
+var APPSTORE_APPS = [];
+var GITHUB_REPOS = [];
+var INCLUDE_PRERELEASES = false;
+
+var STATE_KEY = "@updateWatch.state";
+var LEGACY_STATE_KEY = "UPDATE_WATCH_STATE_V1";
+var state = {};
+var bark = getBarkConfig();
+var jobs = [];
+var jobIndex = 0;
+var firstRunMessages = [];
+var updateMessages = [];
+var errors = [];
+
+function trimText(value) {
+  return String(value || "").replace(/^\s+|\s+$/g, "");
+}
+
+function parseJson(text) {
+  try { return JSON.parse(text); } catch (e) { return null; }
+}
+
+function getPref(keys) {
+  var i, value;
+  for (i = 0; i < keys.length; i++) {
+    value = $prefs.valueForKey(keys[i]);
+    if (value !== null && value !== undefined && trimText(value) !== "") return trimText(value);
+  }
+  return "";
+}
+
+function parseBarkUrl(value) {
+  var match = trimText(value).match(/^(https?:\/\/[^\/]+)\/([^\/\?\s]+)(?:\/|$)/i);
+  if (!match) return null;
+  if (match[2].indexOf("[") !== -1) return null;
+  return { server: match[1], key: match[2] };
+}
+
+function getBarkConfig() {
+  var key = getPref(["@updateWatch.barkKey", "BARK_KEY", "UPDATE_WATCH_BARK_KEY"]);
+  var server = getPref(["@updateWatch.barkServer", "BARK_SERVER", "UPDATE_WATCH_BARK_SERVER"]);
+  var parsed;
+
+  if (!key) {
+    parsed = parseBarkUrl(getPref(["@a.10010v4.bark", "@ChinaUnicom.10010v4.bark"]));
+    if (parsed) {
+      key = parsed.key;
+      if (!server) server = parsed.server;
+    }
+  }
+
+  if (!server) server = "https://api.day.app";
+  server = server.replace(/\/+$/, "");
+  return { key: key, server: server };
+}
+
+function splitConfigLines(text) {
+  var raw = String(text || "").split(/\r?\n|;/);
+  var lines = [];
+  var i, line;
+  for (i = 0; i < raw.length; i++) {
+    line = trimText(raw[i]);
+    if (line && line.charAt(0) !== "#") lines.push(line);
+  }
+  return lines;
+}
+
+function parseAppStoreConfig(text) {
+  var lines = splitConfigLines(text);
+  var apps = [];
+  var i, line, parts, match, id, country, name;
+
+  for (i = 0; i < lines.length; i++) {
+    line = lines[i];
+    id = "";
+    country = "us";
+    name = "";
+
+    match = line.match(/apps\.apple\.com\/([a-z]{2})\/app\/(?:[^\/]+\/)?id([0-9]+)/i);
+    if (match) {
+      country = match[1].toLowerCase();
+      id = match[2];
+      parts = line.split("|");
+      if (parts.length > 1) name = trimText(parts[1]);
+    } else {
+      parts = line.split("|");
+      id = trimText(parts[0]).replace(/^id/i, "");
+      if (parts.length > 1 && trimText(parts[1])) country = trimText(parts[1]).toLowerCase();
+      if (parts.length > 2) name = trimText(parts[2]);
+    }
+
+    if (!/^[0-9]+$/.test(id)) {
+      errors.push("App Store 配置无效: " + line);
+      continue;
+    }
+    apps.push({ name: name || ("App Store " + id), id: id, country: country });
+  }
+  return apps;
+}
+
+function parseGitHubConfig(text) {
+  var lines = splitConfigLines(text);
+  var repos = [];
+  var i, line, parts, match, repo, tagPrefix, name;
+
+  for (i = 0; i < lines.length; i++) {
+    line = lines[i];
+    parts = line.split("|");
+    repo = trimText(parts[0]);
+    tagPrefix = parts.length > 1 ? trimText(parts[1]) : "";
+    name = parts.length > 2 ? trimText(parts[2]) : "";
+
+    match = repo.match(/github\.com\/([^\/\s]+)\/([^\/\s#?]+)/i);
+    if (match) repo = match[1] + "/" + match[2].replace(/\.git$/i, "");
+    repo = repo.replace(/^\/+|\/+$/g, "");
+
+    if (!/^[^\/\s]+\/[^\/\s]+$/.test(repo)) {
+      errors.push("GitHub 配置无效: " + line);
+      continue;
+    }
+    repos.push({ name: name || repo, repo: repo, tagPrefix: tagPrefix });
+  }
+  return repos;
+}
+
+function prefBool(key) {
+  var value = $prefs.valueForKey(key);
+  if (value === true) return true;
+  return /^(true|1|yes|on)$/i.test(trimText(value));
+}
+
+function loadConfig() {
+  var appStoreText = getPref(["@updateWatch.appStoreApps"]);
+  var githubText = getPref(["@updateWatch.githubRepos"]);
+
+  APPSTORE_APPS = parseAppStoreConfig(appStoreText || DEFAULT_APPSTORE_TEXT);
+  GITHUB_REPOS = parseGitHubConfig(githubText || DEFAULT_GITHUB_TEXT);
+  INCLUDE_PRERELEASES = prefBool("@updateWatch.includePrereleases");
+}
+
+function versionParts(value) {
+  var match = String(value || "").match(/[0-9]+(?:\.[0-9]+)*/);
+  var parts, i;
+  if (!match) return [];
+  parts = match[0].split(".");
+  for (i = 0; i < parts.length; i++) parts[i] = parseInt(parts[i], 10) || 0;
+  return parts;
+}
+
+function compareVersion(a, b) {
+  var pa = versionParts(a);
+  var pb = versionParts(b);
+  var len = Math.max(pa.length, pb.length);
+  var i, va, vb;
+  for (i = 0; i < len; i++) {
+    va = pa[i] || 0;
+    vb = pb[i] || 0;
+    if (va > vb) return 1;
+    if (va < vb) return -1;
+  }
+  return 0;
+}
+
+function cleanNotes(text, limit) {
+  var value = trimText(text).replace(/\r/g, "");
+  if (value.length > limit) value = value.slice(0, limit) + "…";
+  return value;
+}
+
+function fetchJson(url, headers, callback) {
+  $task.fetch({ url: url, method: "GET", headers: headers || {} }).then(function (response) {
+    var data;
+    if (!response || response.statusCode < 200 || response.statusCode >= 300) {
+      callback("HTTP " + (response ? response.statusCode : "?"), null);
+      return;
+    }
+    data = parseJson(response.body || "");
+    if (!data) {
+      callback("返回内容不是 JSON", null);
+      return;
+    }
+    callback(null, data);
+  }, function (reason) {
+    callback(reason && reason.error ? reason.error : "请求失败", null);
+  });
+}
+
+function recordResult(id, name, version, dateText, notes, url) {
+  var old = state[id];
+  var message;
+
+  if (!old || !old.version) {
+    state[id] = { version: version, date: dateText || "", url: url || "" };
+    firstRunMessages.push(name + " " + version);
+    console.log("[更新监测] 首次记录 " + name + " " + version);
+    return;
+  }
+
+  if (compareVersion(version, old.version) > 0) {
+    message = {
+      title: name + " 有新版 " + version,
+      subtitle: "旧版 " + old.version + (dateText ? " · " + dateText : ""),
+      body: cleanNotes(notes, 900) || "点开查看更新说明。",
+      url: url || ""
+    };
+    updateMessages.push(message);
+    state[id] = { version: version, date: dateText || "", url: url || "" };
+    console.log("[更新监测] 发现新版 " + name + " " + old.version + " -> " + version);
+    return;
+  }
+
+  console.log("[更新监测] 无新版 " + name + " 当前 " + version + " 已记录 " + old.version);
+}
+
+function checkAppStore(app, done) {
+  var url = "https://itunes.apple.com/lookup?id=" + encodeURIComponent(app.id) +
+    "&country=" + encodeURIComponent(app.country || "us");
+
+  fetchJson(url, { "User-Agent": "Quantumult X Update Watch" }, function (error, data) {
+    var item;
+    if (error) {
+      errors.push(app.name + ": " + error);
+      done();
+      return;
+    }
+    item = data.results && data.results[0];
+    if (!item || !item.version) {
+      errors.push(app.name + ": App Store 未返回版本");
+      done();
+      return;
+    }
+    recordResult(
+      "appstore:" + app.id + ":" + (app.country || "us"),
+      app.name,
+      item.version,
+      item.currentVersionReleaseDate ? String(item.currentVersionReleaseDate).slice(0, 10) : "",
+      item.releaseNotes || "",
+      item.trackViewUrl || ""
+    );
+    done();
+  });
+}
+
+function checkGitHub(item, done) {
+  var url = "https://api.github.com/repos/" + item.repo + "/releases?per_page=20";
+  var headers = {
+    "Accept": "application/vnd.github+json",
+    "User-Agent": "Quantumult X Update Watch"
+  };
+
+  fetchJson(url, headers, function (error, data) {
+    var i, release, tag, version;
+    if (error) {
+      errors.push(item.name + ": " + error);
+      done();
+      return;
+    }
+    if (!data || typeof data.length !== "number") {
+      errors.push(item.name + ": GitHub 未返回 Releases");
+      done();
+      return;
+    }
+
+    for (i = 0; i < data.length; i++) {
+      release = data[i];
+      if (!release || release.draft || (release.prerelease && !INCLUDE_PRERELEASES)) continue;
+      tag = release.tag_name || "";
+      if (item.tagPrefix && tag.indexOf(item.tagPrefix) !== 0) continue;
+      version = item.tagPrefix ? tag.slice(item.tagPrefix.length) : tag;
+      recordResult(
+        "github:" + item.repo + ":" + (item.tagPrefix || ""),
+        item.name,
+        version,
+        release.published_at ? String(release.published_at).slice(0, 10) : "",
+        release.body || release.name || "",
+        release.html_url || ""
+      );
+      done();
+      return;
+    }
+
+    errors.push(item.name + ": 没找到符合条件的正式 Release");
+    done();
+  });
+}
+
+function sendBark(title, subtitle, body, url, done) {
+  var payload;
+
+  if (!bark.key) {
+    $notify(title, subtitle, body, url ? { "open-url": url } : {});
+    console.log("[更新监测] 未找到 Bark Key, 已改用 Quantumult X 本地通知");
+    done();
+    return;
+  }
+
+  payload = {
+    device_key: bark.key,
+    title: title,
+    subtitle: subtitle,
+    body: body,
+    group: "更新监测",
+    isArchive: "1"
+  };
+  if (url) payload.url = url;
+
+  $task.fetch({
+    url: bark.server + "/push",
+    method: "POST",
+    headers: { "Content-Type": "application/json; charset=utf-8" },
+    body: JSON.stringify(payload)
+  }).then(function (response) {
+    var data = parseJson(response && response.body ? response.body : "");
+    if (!response || response.statusCode < 200 || response.statusCode >= 300 || (data && data.code !== 200)) {
+      console.log("[更新监测] Bark 推送失败 HTTP " + (response ? response.statusCode : "?"));
+      $notify(title, subtitle, body, url ? { "open-url": url } : {});
+    } else {
+      console.log("[更新监测] Bark 推送成功: " + title);
+    }
+    done();
+  }, function (reason) {
+    console.log("[更新监测] Bark 推送失败: " + (reason && reason.error ? reason.error : "请求失败"));
+    $notify(title, subtitle, body, url ? { "open-url": url } : {});
+    done();
+  });
+}
+
+function sendMessages(messages, index, done) {
+  var message;
+  if (index >= messages.length) {
+    done();
+    return;
+  }
+  message = messages[index];
+  sendBark(message.title, message.subtitle, message.body, message.url, function () {
+    sendMessages(messages, index + 1, done);
+  });
+}
+
+function finish() {
+  $prefs.setValueForKey(JSON.stringify(state), STATE_KEY);
+  $prefs.setValueForKey(JSON.stringify(state), LEGACY_STATE_KEY);
+
+  if (errors.length) console.log("[更新监测] 错误: " + errors.join("; "));
+
+  if (updateMessages.length) {
+    sendMessages(updateMessages, 0, function () { $done(); });
+    return;
+  }
+
+  if (firstRunMessages.length) {
+    sendBark(
+      "更新监测已开始",
+      "Quantumult X / Kernarium",
+      "当前版本: " + firstRunMessages.join("；") + "。以后发现更高版本才推送。",
+      "",
+      function () { $done(); }
+    );
+    return;
+  }
+
+  if (errors.length && !APPSTORE_APPS.length && !GITHUB_REPOS.length) {
+    $notify("更新监测失败", "", errors.join("\n"));
+  }
+  $done();
+}
+
+function runNextJob() {
+  var job;
+  if (jobIndex >= jobs.length) {
+    finish();
+    return;
+  }
+  job = jobs[jobIndex++];
+  job(runNextJob);
+}
+
+(function main() {
+  var saved = parseJson($prefs.valueForKey(STATE_KEY) || "") ||
+    parseJson($prefs.valueForKey(LEGACY_STATE_KEY) || "");
+  var i;
+
+  if (saved && typeof saved === "object") state = saved;
+  loadConfig();
+
+  for (i = 0; i < APPSTORE_APPS.length; i++) {
+    (function (app) {
+      jobs.push(function (done) { checkAppStore(app, done); });
+    })(APPSTORE_APPS[i]);
+  }
+  for (i = 0; i < GITHUB_REPOS.length; i++) {
+    (function (repo) {
+      jobs.push(function (done) { checkGitHub(repo, done); });
+    })(GITHUB_REPOS[i]);
+  }
+
+  runNextJob();
+})();
