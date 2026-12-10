@@ -256,7 +256,7 @@
       "scripts": [
         {
           "name": "手动检查更新（改完配置保存后执行）",
-          "script": "https://raw.githubusercontent.com/texing602/Quantumult_X/main/check_in/update_watch/update-watch-bark-v20.js"
+          "script": "https://raw.githubusercontent.com/texing602/Quantumult_X/main/check_in/update_watch/update-watch-bark-v21.js"
         }
       ],
       "settings": [
@@ -294,7 +294,7 @@
         },
         {
           "autoGrow": true,
-          "desc": "每行一个: AppID|国家代码|名称. 例如 1443988620|us|Quantumult X. 也可直接粘贴 App Store 链接, 运行一次后自动补上名称.",
+          "desc": "每行一个: AppID|国家代码|名称. 例如 1443988620|us|Quantumult X. 也可直接粘贴 App Store 链接, 运行一次后自动转成这个格式.",
           "id": "@updateWatch.appStoreApps",
           "name": "App Store 应用",
           "persistentHint": true,
